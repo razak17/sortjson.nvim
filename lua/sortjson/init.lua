@@ -9,7 +9,17 @@ function M.sort_json(opts, length, reverse)
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
   local json_text = table.concat(lines, "\n")
 
-  local command = "./cli"
+  local source = debug.getinfo(1, "S").source:sub(2)
+  local plugin_root = vim.fn.fnamemodify(source, ":p:h:h:h")
+  local cli_path = plugin_root .. "/cli"
+
+  if vim.fn.executable(cli_path) == 0 then
+    local error_msg = string.format("[sortjson.nvim] CLI not found or not executable: %s", cli_path)
+    vim.notify(error_msg, vim.log.levels[opts.log_level])
+    return
+  end
+
+  local command = vim.fn.shellescape(cli_path)
   if length then
     command = command .. " --length"
   end
@@ -17,7 +27,7 @@ function M.sort_json(opts, length, reverse)
     command = command .. " --reverse"
   end
 
-  local wrapped_json_text = "'" .. json_text .. "'"
+  local wrapped_json_text = vim.fn.shellescape(json_text)
   local output = vim.fn.system(command .. " " .. wrapped_json_text)
 
   if vim.v.shell_error ~= 0 then
