@@ -2,6 +2,17 @@ local defaults = {
   log_level = "WARN",
 }
 
+local function plugin_dir()
+  local info = debug.getinfo(1, "S")
+  local source = info and info.source or ""
+
+  if vim.startswith(source, "@") then
+    source = source:sub(2)
+  end
+
+  return vim.fn.fnamemodify(source, ":h:h:h")
+end
+
 local M = {}
 
 function M.sort_json(opts, length, reverse)
@@ -9,17 +20,13 @@ function M.sort_json(opts, length, reverse)
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
   local json_text = table.concat(lines, "\n")
 
-  local source = debug.getinfo(1, "S").source:sub(2)
-  local plugin_root = vim.fn.fnamemodify(source, ":p:h:h:h")
-  local cli_path = plugin_root .. "/cli"
-
-  if vim.fn.executable(cli_path) == 0 then
-    local error_msg = string.format("[sortjson.nvim] CLI not found or not executable: %s", cli_path)
+  local command = plugin_dir() .. "/cli"
+  if vim.fn.executable(command) ~= 1 then
+    local error_msg = string.format("[sortjson.nvim] Failed to sort JSON. Error: %s is not executable", command)
     vim.notify(error_msg, vim.log.levels[opts.log_level])
     return
   end
 
-  local command = vim.fn.shellescape(cli_path)
   if length then
     command = command .. " --length"
   end
@@ -48,7 +55,7 @@ end
 
 function M.setup(user_opts)
   user_opts = user_opts or {}
-  opts = vim.tbl_extend("force", defaults, user_opts)
+  local opts = vim.tbl_extend("force", defaults, user_opts)
 
   vim.api.nvim_create_user_command("SortJSONByAlphaNum", function()
     M.sort_json(opts, false, false)
