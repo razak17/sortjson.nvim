@@ -34,7 +34,7 @@ function M.sort_json(opts, length, reverse)
     command = command .. " --reverse"
   end
 
-  local wrapped_json_text = "'" .. json_text .. "'"
+  local wrapped_json_text = vim.fn.shellescape(json_text)
   local output = vim.fn.system(command .. " " .. wrapped_json_text)
 
   if vim.v.shell_error ~= 0 then
